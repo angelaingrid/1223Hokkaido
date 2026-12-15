@@ -711,32 +711,203 @@
       </div>
     </section>
 
+    <!-- ==================== 6. 匯率換算與日文翻譯 ==================== -->
+    <section id="tab-tools" class="tab-panel hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-sky-600 rounded-full"></span> 即時匯率換算＆日文翻譯
+        </h2>
+        <span id="rateStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          🔄 正在取得即時匯率...
+        </span>
+      </div>
+
+      <!-- 即時匯率雙向換算器卡片 -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border-2 border-emerald-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>💱</span> 日幣 JPY ⇄ 台幣 TWD
+            </h3>
+            <p id="rateUpdatedText" class="text-xs text-slate-500 mt-0.5">連線抓取最新匯率中...</p>
+          </div>
+          <button onclick="fetchLiveRate(true)" id="refreshRateBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs">
+            🔄 更新即時匯率
+          </button>
+        </div>
+
+        <!-- 目前匯率顯示與微調列 -->
+        <div class="bg-emerald-50/80 rounded-2xl p-3.5 border border-emerald-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-bold text-emerald-950">
+            1 日圓 (JPY) ＝
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="number" id="exchangeRateInput" step="0.0001" value="0.2150" oninput="onRateManualChange()" class="w-28 text-right font-mono font-black text-base text-emerald-800 bg-white px-2.5 py-1 rounded-xl border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="text-xs sm:text-sm font-bold text-emerald-950">台幣 (TWD)</span>
+          </div>
+        </div>
+
+        <!-- 雙向輸入框 -->
+        <div class="space-y-3">
+          <!-- 日圓輸入 -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 focus-within:border-sky-500 focus-within:bg-white transition">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>🇯🇵 日圓金額 (JPY ¥)</span>
+              <button onclick="clearCurrency()" class="text-sky-600 hover:underline">清除歸零</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xl font-black text-slate-400">¥</span>
+              <input type="number" id="jpyInput" inputmode="decimal" placeholder="輸入日圓金額，例如 5500" oninput="convertFromJpy()" class="w-full bg-transparent text-2xl font-black text-slate-900 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- 台幣輸入 -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 focus-within:border-sky-500 focus-within:bg-white transition">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>🇹🇼 折合新台幣 (TWD NT$)</span>
+              <span class="text-slate-400">可反向輸入台幣算日幣</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-lg font-black text-slate-400">NT$</span>
+              <input type="number" id="twdInput" inputmode="decimal" placeholder="輸入台幣金額" oninput="convertFromTwd()" class="w-full bg-transparent text-2xl font-black text-sky-700 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 免稅 10% 扣稅試算開關 -->
+        <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+              <span>🏷️</span> 同時顯示「扣除 10% 消費稅」免稅價
+            </span>
+            <input type="checkbox" id="taxFreeToggle" checked onchange="convertFromJpy()" class="w-5 h-5 rounded text-amber-600 focus:ring-amber-500">
+          </label>
+          <div id="taxFreeResultBox" class="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs sm:text-sm text-amber-900">
+            <span>免稅未稅價（÷ 1.1）：</span>
+            <span id="taxFreeDisplay" class="font-black text-rose-600">¥0 ≒ NT$0</span>
+          </div>
+        </div>
+
+        <!-- 常用日圓快速金額按鈕 -->
+        <div>
+          <div class="text-xs font-bold text-slate-500 mb-2">⚡ 快速點選常用日圓金額：</div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="setQuickJpy(500)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥500</button>
+            <button onclick="setQuickJpy(1000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥1,000</button>
+            <button onclick="setQuickJpy(5500)" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs transition">¥5,500免稅</button>
+            <button onclick="setQuickJpy(10000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥10,000</button>
+            <button onclick="setQuickJpy(15000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥15,000</button>
+            <button onclick="setQuickJpy(30000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥30,000</button>
+            <button onclick="setQuickJpy(50000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥50,000</button>
+            <button onclick="setQuickJpy(100000)" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-800 font-bold text-xs transition">¥100,000</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 旅遊即時翻譯工具箱 -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5">
+            <span>🗣️</span> 即時中日翻譯＆日文指指通
+          </h3>
+          <span class="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full">點擊字卡可放大/發音</span>
+        </div>
+
+        <!-- Google 翻譯快捷入口 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <a href="https://translate.google.com/?sl=zh-TW&tl=ja&op=translate" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-center shadow-xs transition">
+            <span class="text-xl">💬</span>
+            <span class="text-xs sm:text-sm font-black">中 ⇄ 日文字語音翻譯</span>
+            <span class="text-[11px] text-sky-100">開啟 Google 翻譯</span>
+          </a>
+          <a href="https://translate.google.com/?sl=ja&tl=zh-TW&op=images" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-center shadow-xs transition">
+            <span class="text-xl">📷</span>
+            <span class="text-xs sm:text-sm font-black">日文菜單／藥妝拍照翻譯</span>
+            <span class="text-[11px] text-indigo-100">開啟相機即時翻譯</span>
+          </a>
+        </div>
+
+        <!-- 情境分類切換 -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1" id="phraseCategoryBar">
+          <button onclick="filterPhrases('all')" data-cat="all" class="phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0">全部常用</button>
+          <button onclick="filterPhrases('shop')" data-cat="shop" class="phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0">🛍️ 購物免稅</button>
+          <button onclick="filterPhrases('food')" data-cat="food" class="phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0">🍜 餐廳點餐</button>
+          <button onclick="filterPhrases('hotel')" data-cat="hotel" class="phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0">🏨 飯店/求助</button>
+        </div>
+
+        <!-- 日文指指通字卡列表 -->
+        <div id="phraseList" class="space-y-2.5">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- 底部固定導覽分頁列 (Bottom Fixed Tab Bar) -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-    <div class="max-w-lg sm:max-w-2xl mx-auto flex justify-between px-1.5 py-2 gap-1" id="tabBar">
-      <button onclick="switchTab('flights')" data-tab="flights" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white shadow-sm">
-        <span class="text-lg leading-none">✈️</span><span>航班資訊</span>
+    <div class="max-w-lg sm:max-w-2xl mx-auto flex justify-between px-1 py-2 gap-0.5" id="tabBar">
+      <button onclick="switchTab('flights')" data-tab="flights" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all bg-sky-600 text-white shadow-sm">
+        <span class="text-base sm:text-lg leading-none">✈️</span><span>航班資訊</span>
       </button>
-      <button onclick="switchTab('hotels')" data-tab="hotels" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
-        <span class="text-lg leading-none">🏨</span><span>住宿飯店</span>
+      <button onclick="switchTab('hotels')" data-tab="hotels" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
+        <span class="text-base sm:text-lg leading-none">🏨</span><span>住宿飯店</span>
       </button>
-      <button onclick="switchTab('itinerary')" data-tab="itinerary" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
-        <span class="text-lg leading-none">🗺️</span><span>行程內容</span>
+      <button onclick="switchTab('itinerary')" data-tab="itinerary" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
+        <span class="text-base sm:text-lg leading-none">🗺️</span><span>行程內容</span>
       </button>
-      <button onclick="switchTab('notices')" data-tab="notices" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
-        <span class="text-lg leading-none">📋</span><span>注意事項</span>
+      <button onclick="switchTab('notices')" data-tab="notices" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
+        <span class="text-base sm:text-lg leading-none">📋</span><span>注意事項</span>
       </button>
-      <button onclick="switchTab('coupons')" data-tab="coupons" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
-        <span class="text-lg leading-none">🎟️</span><span>優惠/免稅</span>
+      <button onclick="switchTab('coupons')" data-tab="coupons" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
+        <span class="text-base sm:text-lg leading-none">🎟️</span><span>優惠/免稅</span>
+      </button>
+      <button onclick="switchTab('tools')" data-tab="tools" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">
+        <span class="text-base sm:text-lg leading-none">💱</span><span>匯率/翻譯</span>
       </button>
     </div>
   </nav>
 
+  <!-- 日文指指通全螢幕放大彈窗 -->
+  <div id="phraseModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs hidden items-center justify-center p-4" onclick="closePhraseModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center relative" onclick="event.stopPropagation()">
+      <button onclick="closePhraseModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center hover:bg-slate-200">✕</button>
+      <div class="text-xs font-bold text-sky-600 bg-sky-50 inline-block px-3 py-1 rounded-full">請直接出示此畫面給店員看</div>
+      <div id="phraseModalZh" class="text-base font-extrabold text-slate-600 pt-1">中文意思</div>
+      <div id="phraseModalJp" class="text-2xl sm:text-3xl font-black text-slate-900 leading-relaxed bg-amber-50/80 p-5 rounded-2xl border-2 border-amber-200">
+        日本語フレーズ
+      </div>
+      <div id="phraseModalRomaji" class="text-xs font-mono text-slate-500">Romaji</div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="speakCurrentPhrase()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-xs">
+          🔊 播放日文語音
+        </button>
+        <button onclick="closePhraseModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 提示訊息框 (取代 alert) -->
   <div id="toastMsg" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
     <span>✅</span><span id="toastText">已複製優惠代碼</span>
+  </div>
+
+  <!-- 日文指指通全螢幕放大彈窗 -->
+  <div id="phraseModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs hidden items-center justify-center p-4" onclick="closePhraseModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center relative" onclick="event.stopPropagation()">
+      <button onclick="closePhraseModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center hover:bg-slate-200">✕</button>
+      <div class="text-xs font-extrabold text-sky-600 bg-sky-50 inline-block px-3 py-1 rounded-full">請出示給日本店員看</div>
+      <div id="modalZh" class="text-base font-bold text-slate-500 pt-1">請問可以退稅嗎？</div>
+      <div id="modalJa" class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug bg-amber-50/90 p-5 rounded-2xl border-2 border-amber-200">
+        免税（めんぜい）できますか？
+      </div>
+      <div id="modalRomaji" class="text-sm font-bold text-slate-500">Menzei dekimasu ka?</div>
+      <button onclick="speakCurrentPhrase()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm">
+        🔊 播放日文語音
+      </button>
+    </div>
   </div>
 
   <!-- 優惠券放大出示彈窗 (Modal) -->
@@ -913,6 +1084,224 @@
     // ==================== 狀態與互動邏輯 ====================
     let allExpanded = false;
     let currentCouponCode = "";
+    let currentPhraseJp = "";
+
+    // ==================== 旅遊常用日文指指通資料 ====================
+    const phrasesData = [
+      { cat: "shop", zh: "請問可以辦理免稅嗎？", jp: "免税（めんぜい）の手続きはできますか？", romaji: "Menzei no tetsuzuki wa dekimasu ka?" },
+      { cat: "shop", zh: "請幫我結帳（我要刷卡）", jp: "お会計お願いします。クレジットカードで払います。", romaji: "Okaikei onegaishimasu. Kurejitto kādo de haraimasu." },
+      { cat: "shop", zh: "請問這個有新的／庫存嗎？", jp: "これの新しい在庫はありますか？", romaji: "Kore no atarashii zaiko wa arimasu ka?" },
+      { cat: "shop", zh: "請給我一個購物袋（塑膠袋）", jp: "レジ袋をください。", romaji: "Rejibukuro o kudasai." },
+      { cat: "food", zh: "請問有中文菜單嗎？", jp: "中国語のメニューはありますか？", romaji: "Chūgokugo no menyū wa arimasu ka?" },
+      { cat: "food", zh: "請給我冰水（熱水）", jp: "お水（お湯）をください。", romaji: "Omizu (Oyu) o kudasai." },
+      { cat: "food", zh: "我不吃牛肉（豬肉／生食）", jp: "牛肉（豚肉／生もの）が食べられません。", romaji: "Gyūniku (Butaniku / Namamono) ga taberaremasen." },
+      { cat: "food", zh: "非常好吃，謝謝招待！", jp: "とても美味しかったです。ごちそうさまでした！", romaji: "Totemo oishikatta desu. Gochisōsama deshita!" },
+      { cat: "hotel", zh: "請問洗手間（廁所）在哪裡？", jp: "トイレはどこですか？", romaji: "Toire wa doko desu ka?" },
+      { cat: "hotel", zh: "請幫我再多拿一條毛巾／枕頭", jp: "タオル（枕）をもう一枚いただけますか？", romaji: "Taoru (Makura) o mō ichimai itadakemasu ka?" },
+      { cat: "hotel", zh: "我迷路了，請問這個地方怎麼走？", jp: "道に迷いました。ここへはどう行きますか？", romaji: "Michi ni mayoimashita. Koko e wa dō ikimasu ka?" }
+    ];
+
+    // ==================== 即時匯率抓取與雙向換算 ====================
+    async function fetchLiveRate(isManualRefresh = false) {
+      const badge = document.getElementById('rateStatusBadge');
+      const updatedText = document.getElementById('rateUpdatedText');
+      const rateInput = document.getElementById('exchangeRateInput');
+
+      badge.textContent = "🔄 更新匯率中...";
+      badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200";
+
+      // 依序嘗試兩個免金鑰公開即時匯率 API，確保穩定取得最新 JPY -> TWD 匯率
+      const endpoints = [
+        {
+          url: "https://open.er-api.com/v6/latest/JPY",
+          parse: (data) => data && data.rates && data.rates.TWD ? Number(data.rates.TWD) : null
+        },
+        {
+          url: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/jpy.json",
+          parse: (data) => data && data.jpy && data.jpy.twd ? Number(data.jpy.twd) : null
+        }
+      ];
+
+      let fetchedRate = null;
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep.url, { cache: "no-store" });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const val = ep.parse(json);
+          if (val && !isNaN(val) && val > 0) {
+            fetchedRate = val;
+            break;
+          }
+        } catch (err) {
+          // 嘗試下一個備援 API
+        }
+      }
+
+      const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+      if (fetchedRate) {
+        const formatted = fetchedRate.toFixed(4);
+        rateInput.value = formatted;
+        try {
+          localStorage.setItem('hokkaido_live_jpy_twd', formatted);
+          localStorage.setItem('hokkaido_live_jpy_time', nowStr);
+        } catch (e) {}
+
+        badge.textContent = `🟢 即時匯率 ${formatted}`;
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        updatedText.textContent = `已同步網路即時匯率（更新時間 ${nowStr}，可手動微調刷卡匯率）`;
+        if (isManualRefresh) showToast(`已更新最新即時匯率：1 JPY = ${formatted} TWD`);
+      } else {
+        // 離線時讀取上次成功抓取的快取匯率
+        let cachedRate = "0.2150";
+        let cachedTime = "";
+        try {
+          cachedRate = localStorage.getItem('hokkaido_live_jpy_twd') || "0.2150";
+          cachedTime = localStorage.getItem('hokkaido_live_jpy_time') || "";
+        } catch (e) {}
+        rateInput.value = cachedRate;
+        badge.textContent = `🟡 離線快取 ${cachedRate}`;
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+        updatedText.textContent = cachedTime
+          ? `目前無網路，使用上次同步匯率（${cachedTime}）`
+          : `目前無網路，使用預設參考匯率（可自行輸入調整）`;
+        if (isManualRefresh) showToast("目前為離線狀態，已套用快取匯率");
+      }
+
+      convertFromJpy();
+    }
+
+    function getRate() {
+      const val = parseFloat(document.getElementById('exchangeRateInput').value);
+      return (!isNaN(val) && val > 0) ? val : 0.215;
+    }
+
+    function onRateManualChange() {
+      const rate = getRate();
+      const badge = document.getElementById('rateStatusBadge');
+      badge.textContent = `✏️ 自訂匯率 ${rate.toFixed(4)}`;
+      badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200";
+      convertFromJpy();
+    }
+
+    function convertFromJpy() {
+      const jpy = parseFloat(document.getElementById('jpyInput').value);
+      const twdEl = document.getElementById('twdInput');
+      const rate = getRate();
+
+      if (isNaN(jpy) || jpy === 0) {
+        twdEl.value = "";
+        updateTaxFreeBox(0, rate);
+        return;
+      }
+      twdEl.value = Math.round(jpy * rate);
+      updateTaxFreeBox(jpy, rate);
+    }
+
+    function convertFromTwd() {
+      const twd = parseFloat(document.getElementById('twdInput').value);
+      const jpyEl = document.getElementById('jpyInput');
+      const rate = getRate();
+
+      if (isNaN(twd) || twd === 0) {
+        jpyEl.value = "";
+        updateTaxFreeBox(0, rate);
+        return;
+      }
+      const jpy = Math.round(twd / rate);
+      jpyEl.value = jpy;
+      updateTaxFreeBox(jpy, rate);
+    }
+
+    function updateTaxFreeBox(jpy, rate) {
+      const box = document.getElementById('taxFreeResultBox');
+      const checked = document.getElementById('taxFreeToggle').checked;
+      if (!checked) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const taxFreeJpy = Math.round(jpy / 1.1);
+      const taxFreeTwd = Math.round(taxFreeJpy * rate);
+      document.getElementById('taxFreeDisplay').textContent = `¥${taxFreeJpy.toLocaleString()} ≒ NT$${taxFreeTwd.toLocaleString()}`;
+    }
+
+    function setQuickJpy(amount) {
+      document.getElementById('jpyInput').value = amount;
+      convertFromJpy();
+    }
+
+    function clearCurrency() {
+      document.getElementById('jpyInput').value = "";
+      document.getElementById('twdInput').value = "";
+      updateTaxFreeBox(0, getRate());
+    }
+
+    // ==================== 日文指指通渲染與發音 ====================
+    function renderPhrases(filterCat = 'all') {
+      const container = document.getElementById('phraseList');
+      const filtered = filterCat === 'all' ? phrasesData : phrasesData.filter(p => p.cat === filterCat);
+      container.innerHTML = filtered.map((p) => {
+        const realIdx = phrasesData.indexOf(p);
+        return `
+          <div onclick="openPhraseModal(${realIdx})" class="bg-slate-50 hover:bg-sky-50/70 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 cursor-pointer transition flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-slate-500">${p.zh}</div>
+              <div class="text-base font-black text-slate-900 leading-snug">${p.jp}</div>
+            </div>
+            <button onclick="event.stopPropagation(); speakText('${p.jp.replace(/'/g, "\\'")}')" title="播放日文發音" class="w-10 h-10 rounded-full bg-white border border-slate-200 text-sky-600 hover:bg-sky-600 hover:text-white flex items-center justify-center shrink-0 shadow-xs transition">
+              🔊
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterPhrases(cat) {
+      document.querySelectorAll('.phrase-cat-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0";
+        } else {
+          btn.className = "phrase-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0";
+        }
+      });
+      renderPhrases(cat);
+    }
+
+    function openPhraseModal(idx) {
+      const p = phrasesData[idx];
+      currentPhraseJp = p.jp;
+      document.getElementById('phraseModalZh').textContent = p.zh;
+      document.getElementById('phraseModalJp').textContent = p.jp;
+      document.getElementById('phraseModalRomaji').textContent = p.romaji;
+      const modal = document.getElementById('phraseModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhraseModal() {
+      const modal = document.getElementById('phraseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function speakCurrentPhrase() {
+      if (currentPhraseJp) speakText(currentPhraseJp);
+    }
+
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+        showToast('🔊 正在播放日文語音');
+      } else {
+        showToast('此瀏覽器不支援語音朗讀，請直接出示文字');
+      }
+    }
 
     function setFontSize(size) {
       const htmlEl = document.documentElement;
@@ -936,9 +1325,9 @@
       // 切換按鈕樣式
       document.querySelectorAll('.tab-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.className = "tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white shadow-sm";
+          btn.className = "tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all bg-sky-600 text-white shadow-sm";
         } else {
-          btn.className = "tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100";
+          btn.className = "tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-slate-600 hover:bg-slate-100";
         }
       });
 
@@ -1144,6 +1533,9 @@
       renderItinerary();
       renderChecklist();
       renderCoupons();
+      renderPhrases('all');
+      setQuickJpy(5500);
+      fetchLiveRate(false);
     });
   </script>
 </body>
